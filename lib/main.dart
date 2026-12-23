@@ -1,18 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:wifi_crk/models/wifi_models.dart';
 import 'package:wifi_crk/screens/about_screen.dart';
+import 'package:wifi_crk/screens/qr_scan_screen.dart';
+import 'package:wifi_crk/screens/router_screen.dart';
 import 'package:wifi_crk/screens/splash_screen.dart';
-import 'package:wifi_crk/screens/wifi_detail_screen.dart';
 import 'package:wifi_crk/services/ios_wifi_scanner_service.dart';
-import 'package:wifi_crk/services/wifi_password_generator.dart';
+
+enum AppThemeVariant { darkWhite, darkRed }
 
 void main() {
   runApp(const WifiCrkApp(showSplash: true));
 }
 
-class WifiCrkApp extends StatelessWidget {
+class WifiCrkApp extends StatefulWidget {
   final bool showSplash;
   final IosWifiScannerService? scannerService;
 
@@ -23,64 +24,102 @@ class WifiCrkApp extends StatelessWidget {
   });
 
   @override
+  State<WifiCrkApp> createState() => _WifiCrkAppState();
+}
+
+class _WifiCrkAppState extends State<WifiCrkApp> {
+  AppThemeVariant _themeVariant = AppThemeVariant.darkWhite;
+
+  ThemeData _buildTheme(AppThemeVariant variant) {
+    final isRed = variant == AppThemeVariant.darkRed;
+    final accent = isRed ? const Color(0xFFEF4444) : const Color(0xFFF8FAFC);
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      colorScheme: ColorScheme.dark(
+        primary: accent,
+        secondary: isRed ? const Color(0xFFFCA5A5) : const Color(0xFFCBD5E1),
+        surface: isRed ? const Color(0xFF1A0E10) : const Color(0xFF14171C),
+      ),
+      scaffoldBackgroundColor:
+          isRed ? const Color(0xFF0D0708) : const Color(0xFF0B0D10),
+    );
+  }
+
+  void _toggleTheme() {
+    setState(() {
+      _themeVariant = _themeVariant == AppThemeVariant.darkWhite
+          ? AppThemeVariant.darkRed
+          : AppThemeVariant.darkWhite;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final service = scannerService ?? IosWifiScannerService();
-    final home = WifiHomeScreen(scannerService: service);
+    final service = widget.scannerService ?? IosWifiScannerService();
+    final home = WifiHomeShell(
+      scannerService: service,
+      themeVariant: _themeVariant,
+      onToggleTheme: _toggleTheme,
+    );
 
     return MaterialApp(
       title: 'WIFI CRK',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        colorScheme: const ColorScheme.dark(
-          primary: Color(0xFF38BDF8),
-          surface: Color(0xFF14181F),
-        ),
-        scaffoldBackgroundColor: const Color(0xFF0D0F12),
-      ),
-      home: showSplash ? SplashScreen(next: home) : home,
+      theme: _buildTheme(_themeVariant),
+      home: widget.showSplash ? SplashScreen(next: home) : home,
     );
   }
 }
 
-class WifiHomeScreen extends StatefulWidget {
+class WifiHomeShell extends StatefulWidget {
   final IosWifiScannerService scannerService;
+  final AppThemeVariant themeVariant;
+  final VoidCallback onToggleTheme;
 
-  const WifiHomeScreen({super.key, required this.scannerService});
+  const WifiHomeShell({
+    super.key,
+    required this.scannerService,
+    required this.themeVariant,
+    required this.onToggleTheme,
+  });
 
   @override
-  State<WifiHomeScreen> createState() => _WifiHomeScreenState();
+  State<WifiHomeShell> createState() => _WifiHomeShellState();
 }
 
-class _WifiHomeScreenState extends State<WifiHomeScreen> {
-  final TextEditingController _ssidController = TextEditingController();
-  final TextEditingController _addressController =
-      TextEditingController(text: '192.168.1.1');
-  final TextEditingController _passwordController = TextEditingController();
-
+class _WifiHomeShellState extends State<WifiHomeShell> {
+  int _tabIndex = 0;
   String? _connectedSsid;
   bool _locationAllowed = false;
   bool _wifiAllowed = false;
   bool _internetAllowed = false;
-  bool _checking = false;
-  String _probeStatus = 'Belum diproses';
+  bool _busy = false;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_showAccessPermissionPopup());
+    unawaited(_requestPermissions());
   }
 
-  @override
-  void dispose() {
-    _ssidController.dispose();
-    _addressController.dispose();
-    _passwordController.dispose();
-    super.dispose();
+  Future<void> _showNativeAlert(String title, String message) async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
-  Future<void> _showAccessPermissionPopup() async {
+  Future<void> _requestPermissions() async {
     await Future<void>.delayed(Duration.zero);
     if (!mounted) return;
 
@@ -88,19 +127,15 @@ class _WifiHomeScreenState extends State<WifiHomeScreen> {
     bool allowWifi = true;
     bool allowInternet = true;
 
-    final confirmed = await showDialog<bool>(
+    final accepted = await showDialog<bool>(
           context: context,
           barrierDismissible: false,
           builder: (ctx) => StatefulBuilder(
             builder: (ctx, setDialogState) => AlertDialog(
-              title: const Text('Izinkan Akses Aplikasi'),
+              title: const Text('Izin Aplikasi WIFI CRK'),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    'Izinkan WIFI CRK menggunakan Lokasi, Wi-Fi, dan Internet untuk membaca SSID aktif serta menguji alamat jaringan.',
-                  ),
-                  const SizedBox(height: 12),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Lokasi (SSID Aktif)'),
@@ -115,7 +150,7 @@ class _WifiHomeScreenState extends State<WifiHomeScreen> {
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Internet (Uji Koneksi)'),
+                    title: const Text('Internet (Uji Jaringan)'),
                     value: allowInternet,
                     onChanged: (v) => setDialogState(() => allowInternet = v),
                   ),
@@ -137,8 +172,7 @@ class _WifiHomeScreenState extends State<WifiHomeScreen> {
         false;
 
     if (!mounted) return;
-
-    final locGranted = (confirmed && allowLocation)
+    final locGranted = (accepted && allowLocation)
         ? await widget.scannerService.requestLocationPermission()
         : false;
     final net = await widget.scannerService.checkNetworkStatus(
@@ -149,172 +183,52 @@ class _WifiHomeScreenState extends State<WifiHomeScreen> {
     if (!mounted) return;
     setState(() {
       _locationAllowed = locGranted;
-      _wifiAllowed = confirmed && allowWifi && net.wifiInterfaceActive;
-      _internetAllowed = confirmed && allowInternet && net.internetReachable;
+      _wifiAllowed = accepted && allowWifi && net.wifiInterfaceActive;
+      _internetAllowed = accepted && allowInternet && net.internetReachable;
       _connectedSsid = ssid;
-      if (ssid != null && _ssidController.text.trim().isEmpty) {
-        _ssidController.text = ssid;
-      }
     });
   }
 
-  Future<void> _refreshConnectedSsid() async {
-    final ssid = await widget.scannerService.getCurrentSsid();
-    if (!mounted) return;
-    setState(() {
-      _connectedSsid = ssid;
-      if (ssid != null) {
-        _ssidController.text = ssid;
-      }
-    });
-  }
-
-  Future<void> _runAddressCheck() async {
-    if (!_internetAllowed && !_wifiAllowed) {
-      await _showAccessPermissionPopup();
-      if (!_internetAllowed && !_wifiAllowed) return;
-    }
-
-    final ssid = _ssidController.text.trim().isEmpty
-        ? (_connectedSsid ?? 'Unknown-SSID')
-        : _ssidController.text.trim();
-    final address = _addressController.text.trim();
-    final candidates = WifiPasswordGenerator.generateCandidates(ssid);
-
-    setState(() {
-      _checking = true;
-      _probeStatus = 'Menguji $address ...';
-    });
-
-    final report =
-        await widget.scannerService.probeWifiAddress(rawAddress: address);
-    if (!mounted) return;
-
-    setState(() {
-      _checking = false;
-      _probeStatus = report.reachable
-          ? 'Terjangkau: ${report.detail}'
-          : 'Gagal/Timeout: ${report.detail}';
-    });
-
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => WifiDetailScreen(
-          result: WifiConnectionResult(
-            network: WifiNetwork(
-              ssid: ssid,
-              signalDbm: report.reachable ? -48 : -88,
-              security: _passwordController.text.isEmpty ? 'Open' : 'WPA2-PSK',
-              isSecured: _passwordController.text.isNotEmpty,
-            ),
-            status: report.reachable ? 'Alamat Aktif' : 'Tidak Terjangkau',
-            password: _passwordController.text,
-            probeDetail: report.detail,
-            candidatePasswords: candidates,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _connectToWifi() async {
-    final ssid = _ssidController.text.trim();
-    final password = _passwordController.text;
-
-    if (ssid.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Masukkan nama SSID terlebih dahulu.')),
-      );
-      return;
-    }
-
-    setState(() {
-      _checking = true;
-      _probeStatus = 'Meminta iOS menyambung ke $ssid...';
-    });
-
-    final ok = await widget.scannerService.connectToWifi(
-      ssid: ssid,
-      password: password,
+  Future<void> _runNetworkCheck() async {
+    setState(() => _busy = true);
+    final ssid = await widget.scannerService.getCurrentSsid() ?? _connectedSsid;
+    final report = await widget.scannerService.probeWifiAddress(
+      host: '192.168.1.1',
+      port: 80,
     );
     if (!mounted) return;
-
     setState(() {
-      _checking = false;
-      _probeStatus = ok
-          ? 'Berhasil meminta sambung ke $ssid'
-          : 'Gagal menyambung. Cek password atau entitlement Hotspot.';
+      _busy = false;
+      _connectedSsid = ssid;
     });
 
-    if (ok) {
-      unawaited(_refreshConnectedSsid());
-    }
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          ok
-              ? 'Permintaan koneksi ke "$ssid" diproses iOS.'
-              : 'Gagal menyambung ke "$ssid". Cek entitlement Hotspot.',
-        ),
-      ),
+    await _showNativeAlert(
+      'Status Jaringan Aktif',
+      'SSID: ${ssid ?? "Tidak terdeteksi"}\n'
+          'Gateway TCP: ${report.detail}',
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('WIFI CRK'),
-        actions: [
-          IconButton(
-            tooltip: 'Izin Akses',
-            onPressed: _showAccessPermissionPopup,
-            icon: const Icon(Icons.verified_user_outlined),
-          ),
-          IconButton(
-            tooltip: 'About',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const AboutScreen()),
-            ),
-            icon: const Icon(Icons.info_outline),
-          ),
-        ],
-      ),
-      body: ListView(
+    final isRed = widget.themeVariant == AppThemeVariant.darkRed;
+    final pages = [
+      ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Card(
-            color: const Color(0xFF161B22),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'SSID Wi-Fi Terhubung',
-                    style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
-                  ),
+                  const Text('SSID Wi-Fi Tersambung', style: TextStyle(fontSize: 12)),
                   const SizedBox(height: 4),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        _connectedSsid ?? 'Tidak terdeteksi / Manual',
-                        style: const TextStyle(
-                          color: Color(0xFFF8FAFC),
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: _refreshConnectedSsid,
-                        icon: const Icon(Icons.refresh, size: 18),
-                        label: const Text('Cek'),
-                      ),
-                    ],
+                  Text(
+                    _connectedSsid ?? 'Tidak terdeteksi',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
                     children: [
@@ -324,58 +238,48 @@ class _WifiHomeScreenState extends State<WifiHomeScreen> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  TextField(
-                    controller: _ssidController,
-                    decoration: const InputDecoration(
-                      labelText: 'Input SSID Wi-Fi',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _addressController,
-                    decoration: const InputDecoration(
-                      labelText: 'Input Alamat Wi-Fi (IP / Host:Port)',
-                      hintText: '192.168.1.1 atau 192.168.1.1:80',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _passwordController,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Password Wi-Fi (untuk QR / Hotspot)',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
                   FilledButton.icon(
-                    onPressed: _checking ? null : _runAddressCheck,
-                    icon: _checking
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.lan),
-                    label: const Text('Proses Uji Alamat Wi-Fi'),
-                  ),
-                  const SizedBox(height: 10),
-                  FilledButton.tonalIcon(
-                    onPressed: _checking ? null : _connectToWifi,
-                    icon: const Icon(Icons.wifi),
-                    label: const Text('Hubungkan ke Wi-Fi (iOS)'),
+                    onPressed: _busy ? null : _runNetworkCheck,
+                    icon: const Icon(Icons.wifi_find),
+                    label: const Text('Cek Jaringan Aktif'),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    'Status: $_probeStatus',
-                    style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+                  OutlinedButton.icon(
+                    onPressed: _requestPermissions,
+                    icon: const Icon(Icons.verified_user_outlined),
+                    label: const Text('Atur Ulang Izin Aplikasi'),
                   ),
                 ],
               ),
             ),
           ),
+        ],
+      ),
+      QrScanScreen(scannerService: widget.scannerService),
+      RouterScreen(scannerService: widget.scannerService),
+      const AboutScreen(),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('WIFI CRK'),
+        actions: [
+          IconButton(
+            tooltip: isRed ? 'Tema Dark White' : 'Tema Dark Red',
+            onPressed: widget.onToggleTheme,
+            icon: Icon(isRed ? Icons.contrast : Icons.palette_outlined),
+          ),
+        ],
+      ),
+      body: pages[_tabIndex],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tabIndex,
+        onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.hub), label: 'crack'),
+          NavigationDestination(icon: Icon(Icons.qr_code_scanner), label: 'scan'),
+          NavigationDestination(icon: Icon(Icons.router), label: 'router'),
+          NavigationDestination(icon: Icon(Icons.info_outline), label: 'about'),
         ],
       ),
     );
