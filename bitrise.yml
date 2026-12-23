@@ -2,6 +2,10 @@ format_version: "11"
 default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
 project_type: flutter
 
+app:
+  envs:
+    - BUILD_IOS: "false"
+
 workflows:
   run_tests:
     steps:
@@ -11,7 +15,7 @@ workflows:
             version: stable
       - restore-dart-cache@1: {}
       - script@1:
-          title: Resolve Flutter project root & test
+          title: Resolve root, analyze, and test
           inputs:
             - content: |-
                 #!/usr/bin/env bash
@@ -24,22 +28,17 @@ workflows:
                 flutter pub get
                 flutter analyze
                 flutter test
-      - save-dart-cache@1: {}
-      - deploy-to-bitrise-io@2: {}
-
-  build_ios:
-    steps:
-      - git-clone@8: {}
-      - flutter-installer@0:
-          inputs:
-            version: stable
-      - restore-dart-cache@1: {}
       - script@1:
-          title: Build iOS Unsigned Bundle (WIFI CRK)
+          title: Build iOS Unsigned Bundle (when BUILD_IOS=true)
           inputs:
             - content: |-
                 #!/usr/bin/env bash
                 set -euo pipefail
+
+                if [ "${BUILD_IOS:-false}" != "true" ]; then
+                  echo "BUILD_IOS is not true; skipping iOS build."
+                  exit 0
+                fi
 
                 ROOT="$PWD"
                 [ -f "$ROOT/pubspec.yaml" ] || ROOT="$PWD/wifi_crk"
@@ -48,11 +47,13 @@ workflows:
                 flutter precache --ios
                 flutter pub get
 
-                if [ -d "$ROOT/ios/Pods" ] || [ -f "$ROOT/ios/Podfile" ]; then
-                  (cd "$ROOT/ios" && pod install --repo-update || pod install)
+                if [ -f "$ROOT/ios/Podfile" ]; then
+                  (cd "$ROOT/ios" && pod install || pod install --repo-update)
                 fi
 
-                LOG_FILE="$ROOT/flutter_ios_build.log"
+                DEPLOY_DIR="${BITRISE_DEPLOY_DIR:-$ROOT}"
+                mkdir -p "$DEPLOY_DIR"
+                LOG_FILE="$DEPLOY_DIR/flutter_ios_build.log"
                 : > "$LOG_FILE"
 
                 if ! flutter build ios --release --no-codesign >"$LOG_FILE" 2>&1; then
@@ -65,8 +66,6 @@ workflows:
                 APP_DIR="$ROOT/build/ios/iphoneos"
                 test -d "$APP_DIR/Runner.app"
 
-                DEPLOY_DIR="${BITRISE_DEPLOY_DIR:-$ROOT}"
-                mkdir -p "$DEPLOY_DIR"
                 ZIP_OUT="$DEPLOY_DIR/wifi-crk-ios-unsigned.zip"
                 rm -f "$ZIP_OUT"
                 (cd "$APP_DIR" && zip -r -y "$ZIP_OUT" Runner.app)
