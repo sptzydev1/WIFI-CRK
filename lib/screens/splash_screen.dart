@@ -38,17 +38,14 @@ class _SplashScreenState extends State<SplashScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.wifi_tethering, size: 56, color: Color(0xFF38BDF8)),
+            Icon(Icons.wifi_tethering, size: 56),
             SizedBox(height: 12),
             Text(
               'WIFI CRK',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
             ),
             SizedBox(height: 6),
-            Text(
-              'iOS Network Utility',
-              style: TextStyle(color: Color(0xFF94A3B8)),
-            ),
+            Text('iOS Network Utility'),
           ],
         ),
       ),
