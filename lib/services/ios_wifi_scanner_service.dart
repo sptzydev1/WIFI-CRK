@@ -49,7 +49,8 @@ class IosWifiScannerService {
     required bool locationGranted,
   }) async {
     try {
-      final raw = await _channel.invokeMapMethod<String, dynamic>('checkNetworkStatus');
+      final raw =
+          await _channel.invokeMapMethod<String, dynamic>('checkNetworkStatus');
       return NetworkPermissionState(
         locationGranted: locationGranted,
         wifiInterfaceActive: raw?['wifi'] == true,
@@ -71,26 +72,9 @@ class IosWifiScannerService {
   }
 
   Future<WifiProbeReport> probeWifiAddress({
-    required String rawAddress,
+    required String host,
+    int port = 80,
   }) async {
-    final cleaned = rawAddress
-        .replaceFirst(RegExp(r'^https?://', caseSensitive: false), '')
-        .split('/')
-        .first
-        .trim();
-
-    if (cleaned.isEmpty) {
-      return const WifiProbeReport(reachable: false, detail: 'Alamat kosong');
-    }
-
-    String host = cleaned;
-    int port = 80;
-    if (cleaned.contains(':') && !cleaned.startsWith('[')) {
-      final parts = cleaned.split(':');
-      host = parts.first.trim();
-      port = int.tryParse(parts.last.trim()) ?? 80;
-    }
-
     try {
       final res = await _channel.invokeMapMethod<String, dynamic>('probeAddress', {
         'host': host,
@@ -101,9 +85,15 @@ class IosWifiScannerService {
         detail: (res?['detail'] as String?) ?? 'Tidak ada respons',
       );
     } on PlatformException catch (e) {
-      return WifiProbeReport(reachable: false, detail: e.message ?? 'PlatformException');
+      return WifiProbeReport(
+        reachable: false,
+        detail: e.message ?? 'PlatformException',
+      );
     } on MissingPluginException {
-      return const WifiProbeReport(reachable: false, detail: 'Channel native tidak tersedia');
+      return const WifiProbeReport(
+        reachable: false,
+        detail: 'Channel native tidak tersedia',
+      );
     }
   }
 
