@@ -4,7 +4,7 @@ project_type: flutter
 
 app:
   envs:
-    - BUILD_IOS: "false"
+    - BUILD_IOS: "true"
 
 workflows:
   run_tests:
@@ -43,6 +43,25 @@ workflows:
                 ROOT="$PWD"
                 [ -f "$ROOT/pubspec.yaml" ] || ROOT="$PWD/wifi_crk"
                 cd "$ROOT"
+
+                if [ ! -d "$ROOT/ios/Runner.xcodeproj" ]; then
+                  echo "ios/Runner.xcodeproj missing -> generating iOS platform files..."
+                  flutter create --platforms=ios --project-name wifi_crk --org com.ikyy .
+                fi
+
+                PLIST="$ROOT/ios/Runner/Info.plist"
+                /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName WIFI CRK" "$PLIST" 2>/dev/null \
+                  || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string WIFI CRK" "$PLIST"
+
+                /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription WIFI CRK memerlukan izin Lokasi untuk membaca SSID Wi-Fi yang sedang terhubung." "$PLIST" 2>/dev/null \
+                  || /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string WIFI CRK memerlukan izin Lokasi untuk membaca SSID Wi-Fi yang sedang terhubung." "$PLIST"
+
+                /usr/libexec/PlistBuddy -c "Set :NSLocalNetworkUsageDescription WIFI CRK memerlukan izin Jaringan Lokal untuk menguji konektivitas alamat Wi-Fi." "$PLIST" 2>/dev/null \
+                  || /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string WIFI CRK memerlukan izin Jaringan Lokal untuk menguji konektivitas alamat Wi-Fi." "$PLIST"
+
+                if [ -f "$ROOT/ios/Runner/AppDelegate.swift" ]; then
+                  echo "Using repository AppDelegate.swift"
+                fi
 
                 flutter precache --ios
                 flutter pub get
