@@ -1,5 +1,5 @@
 name: wifi_crk
-description: Utilitas jaringan Wi-Fi iOS (SSID aktif, uji alamat TCP, QR, dan koneksi terarah).
+description: Utilitas jaringan Wi-Fi iOS (SSID aktif, scan QR, router in-app otomatis, tema Dark White/Dark Red).
 publish_to: "none"
 version: 1.0.0+1
 
@@ -9,7 +9,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  mobile_scanner: ^6.0.2
   share_plus: 10.1.4
+  webview_flutter: ^4.10.0
 
 dev_dependencies:
   flutter_test:
