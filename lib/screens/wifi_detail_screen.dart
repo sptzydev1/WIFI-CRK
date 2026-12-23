@@ -37,11 +37,9 @@ class WifiDetailScreen extends StatelessWidget {
 
   Future<void> _shareWifi(BuildContext context) async {
     try {
-      await SharePlus.instance.share(
-        ShareParams(
-          text: _shareSummary,
-          subject: 'WIFI CRK - ${result.network.ssid}',
-        ),
+      await Share.share(
+        _shareSummary,
+        subject: 'WIFI CRK - ${result.network.ssid}',
       );
     } catch (_) {
       await Clipboard.setData(ClipboardData(text: _shareSummary));
