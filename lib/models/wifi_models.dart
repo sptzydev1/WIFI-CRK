@@ -10,9 +10,6 @@ class WifiNetwork {
     required this.security,
     required this.isSecured,
   });
-
-  String get normalizedBase =>
-      ssid.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 }
 
 class WifiConnectionResult {
@@ -20,13 +17,11 @@ class WifiConnectionResult {
   final String status;
   final String password;
   final String probeDetail;
-  final List<String> candidatePasswords;
 
   const WifiConnectionResult({
     required this.network,
     required this.status,
     required this.password,
     this.probeDetail = '',
-    this.candidatePasswords = const [],
   });
 }
