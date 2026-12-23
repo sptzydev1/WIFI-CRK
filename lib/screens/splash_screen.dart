@@ -12,10 +12,12 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  Timer? _timer;
+
   @override
   void initState() {
     super.initState();
-    Timer(const Duration(milliseconds: 1000), () {
+    _timer = Timer(const Duration(milliseconds: 900), () {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(builder: (_) => widget.next),
@@ -24,32 +26,28 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      backgroundColor: Color(0xFF0D0F12),
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.wifi_find, size: 68, color: Color(0xFF38BDF8)),
-            SizedBox(height: 16),
+            Icon(Icons.wifi_tethering, size: 56, color: Color(0xFF38BDF8)),
+            SizedBox(height: 12),
             Text(
               'WIFI CRK',
-              style: TextStyle(
-                color: Color(0xFFF8FAFC),
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.2,
-              ),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
             ),
-            SizedBox(height: 18),
-            SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: Color(0xFF38BDF8),
-              ),
+            SizedBox(height: 6),
+            Text(
+              'iOS Network Utility',
+              style: TextStyle(color: Color(0xFF94A3B8)),
             ),
           ],
         ),
