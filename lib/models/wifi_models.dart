@@ -8,26 +8,25 @@ class WifiNetwork {
     required this.ssid,
     required this.signalDbm,
     required this.security,
-    this.isSecured = true,
+    required this.isSecured,
   });
 
-  String get normalizedBase {
-    final lower = ssid.toLowerCase();
-    if (lower.endsWith('wifi')) {
-      return lower.substring(0, lower.length - 4);
-    }
-    return lower;
-  }
+  String get normalizedBase =>
+      ssid.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 }
 
 class WifiConnectionResult {
   final WifiNetwork network;
   final String status;
   final String password;
+  final String probeDetail;
+  final List<String> candidatePasswords;
 
   const WifiConnectionResult({
     required this.network,
     required this.status,
     required this.password,
+    this.probeDetail = '',
+    this.candidatePasswords = const [],
   });
 }
