@@ -67,11 +67,47 @@ workflows:
                 /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$PLIST"
                 /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "$PLIST"
 
+                IOS_TARGET="16.0"
+
+                PODFILE="$ROOT/ios/Podfile"
+                if [ -f "$PODFILE" ]; then
+                  rm -f "$ROOT/ios/Podfile.lock"
+                  python3 - <<PY
+from pathlib import Path
+p = Path("$PODFILE")
+txt = p.read_text()
+lines = []
+replaced = False
+for line in txt.splitlines():
+    stripped = line.lstrip()
+    if stripped.startswith("platform :ios") or stripped.startswith("# platform :ios"):
+        lines.append("platform :ios, '$IOS_TARGET'")
+        replaced = True
+    else:
+        lines.append(line)
+if not replaced:
+    lines.insert(0, "platform :ios, '$IOS_TARGET'")
+p.write_text("\n".join(lines) + "\n")
+PY
+                fi
+
+                PBXPROJ="$ROOT/ios/Runner.xcodeproj/project.pbxproj"
+                if [ -f "$PBXPROJ" ]; then
+                  python3 - <<PY
+import re
+from pathlib import Path
+p = Path("$PBXPROJ")
+txt = p.read_text()
+txt = re.sub(r"IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;", "IPHONEOS_DEPLOYMENT_TARGET = $IOS_TARGET;", txt)
+p.write_text(txt)
+PY
+                fi
+
                 flutter precache --ios
                 flutter pub get
 
                 if [ -f "$ROOT/ios/Podfile" ]; then
-                  (cd "$ROOT/ios" && pod install || pod install --repo-update)
+                  (cd "$ROOT/ios" && pod install --repo-update || pod install)
                 fi
 
                 DEPLOY_DIR="${BITRISE_DEPLOY_DIR:-$ROOT}"
