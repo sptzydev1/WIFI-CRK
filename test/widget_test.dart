@@ -10,8 +10,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Izinkan Akses Wi-Fi'), findsOneWidget);
-    await tester.tap(find.text('Izinkan'));
+    expect(find.text('Izinkan Akses Wi-Fi'), findsNWidgets(2));
+    await tester.tap(find.widgetWithText(FilledButton, 'Izinkan'));
     await tester.pumpAndSettle();
 
     expect(find.text('Mode Khusus iOS'), findsOneWidget);
