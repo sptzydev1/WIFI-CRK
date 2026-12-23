@@ -53,15 +53,19 @@ workflows:
                 /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName WIFI CRK" "$PLIST" 2>/dev/null \
                   || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string WIFI CRK" "$PLIST"
 
-                /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription WIFI CRK memerlukan izin Lokasi untuk membaca SSID Wi-Fi yang sedang terhubung." "$PLIST" 2>/dev/null \
-                  || /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string WIFI CRK memerlukan izin Lokasi untuk membaca SSID Wi-Fi yang sedang terhubung." "$PLIST"
+                /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription WIFI CRK memerlukan izin Lokasi untuk membaca SSID Wi-Fi aktif." "$PLIST" 2>/dev/null \
+                  || /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string WIFI CRK memerlukan izin Lokasi untuk membaca SSID Wi-Fi aktif." "$PLIST"
 
-                /usr/libexec/PlistBuddy -c "Set :NSLocalNetworkUsageDescription WIFI CRK memerlukan izin Jaringan Lokal untuk menguji konektivitas alamat Wi-Fi." "$PLIST" 2>/dev/null \
-                  || /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string WIFI CRK memerlukan izin Jaringan Lokal untuk menguji konektivitas alamat Wi-Fi." "$PLIST"
+                /usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription WIFI CRK memerlukan izin Kamera untuk memindai kode QR Wi-Fi." "$PLIST" 2>/dev/null \
+                  || /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string WIFI CRK memerlukan izin Kamera untuk memindai kode QR Wi-Fi." "$PLIST"
 
-                if [ -f "$ROOT/ios/Runner/AppDelegate.swift" ]; then
-                  echo "Using repository AppDelegate.swift"
-                fi
+                /usr/libexec/PlistBuddy -c "Set :NSLocalNetworkUsageDescription WIFI CRK memerlukan izin Jaringan Lokal untuk menguji alamat Wi-Fi." "$PLIST" 2>/dev/null \
+                  || /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string WIFI CRK memerlukan izin Jaringan Lokal untuk menguji alamat Wi-Fi." "$PLIST"
+
+                /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" "$PLIST" 2>/dev/null || true
+                /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$PLIST"
+                /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$PLIST"
+                /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "$PLIST"
 
                 flutter precache --ios
                 flutter pub get
