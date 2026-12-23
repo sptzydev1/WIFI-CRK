@@ -1,5 +1,5 @@
 name: wifi_crk
-description: Deteksi Wi-Fi & simulasi uji pola passphrase khusus iOS.
+description: Utilitas jaringan Wi-Fi iOS (SSID aktif, uji alamat TCP, QR, dan koneksi terarah).
 publish_to: "none"
 version: 1.0.0+1
 
@@ -9,7 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  share_plus: ^10.0.0
+  share_plus: 10.1.4
 
 dev_dependencies:
   flutter_test:
