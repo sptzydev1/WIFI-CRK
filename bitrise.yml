@@ -1,0 +1,74 @@
+format_version: "11"
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+project_type: flutter
+
+workflows:
+  run_tests:
+    steps:
+      - git-clone@8: {}
+      - flutter-installer@0:
+          inputs:
+            version: stable
+      - restore-dart-cache@1: {}
+      - script@1:
+          title: Resolve Flutter project root & test
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+
+                ROOT="$PWD"
+                [ -f "$ROOT/pubspec.yaml" ] || ROOT="$PWD/wifi_crk"
+                cd "$ROOT"
+
+                flutter pub get
+                flutter analyze
+                flutter test
+      - save-dart-cache@1: {}
+      - deploy-to-bitrise-io@2: {}
+
+  build_ios:
+    steps:
+      - git-clone@8: {}
+      - flutter-installer@0:
+          inputs:
+            version: stable
+      - restore-dart-cache@1: {}
+      - script@1:
+          title: Build iOS Unsigned Bundle (WIFI CRK)
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+
+                ROOT="$PWD"
+                [ -f "$ROOT/pubspec.yaml" ] || ROOT="$PWD/wifi_crk"
+                cd "$ROOT"
+
+                flutter precache --ios
+                flutter pub get
+
+                if [ -d "$ROOT/ios/Pods" ] || [ -f "$ROOT/ios/Podfile" ]; then
+                  (cd "$ROOT/ios" && pod install --repo-update || pod install)
+                fi
+
+                LOG_FILE="$ROOT/flutter_ios_build.log"
+                : > "$LOG_FILE"
+
+                if ! flutter build ios --release --no-codesign >"$LOG_FILE" 2>&1; then
+                  echo "=== IOS BUILD FAILED ==="
+                  grep -nE "error:|Error:|Command PhaseScriptExecution|PBX|Pod|signing|No such file|denied|SDK" "$LOG_FILE" | tail -n 35 || true
+                  tail -n 45 "$LOG_FILE" || true
+                  exit 1
+                fi
+
+                APP_DIR="$ROOT/build/ios/iphoneos"
+                test -d "$APP_DIR/Runner.app"
+
+                DEPLOY_DIR="${BITRISE_DEPLOY_DIR:-$ROOT}"
+                mkdir -p "$DEPLOY_DIR"
+                ZIP_OUT="$DEPLOY_DIR/wifi-crk-ios-unsigned.zip"
+                rm -f "$ZIP_OUT"
+                (cd "$APP_DIR" && zip -r -y "$ZIP_OUT" Runner.app)
+      - save-dart-cache@1: {}
+      - deploy-to-bitrise-io@2: {}
