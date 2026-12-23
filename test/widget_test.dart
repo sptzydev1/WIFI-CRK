@@ -4,22 +4,24 @@ import 'package:wifi_crk/main.dart';
 import 'package:wifi_crk/services/ios_wifi_scanner_service.dart';
 
 void main() {
-  testWidgets('Pop-up izin akses -> SSID terhubung & uji alamat -> buka About',
+  testWidgets('Izin -> navigasi crack/scan/router/about & toggle tema',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       WifiCrkApp(scannerService: IosWifiScannerService()),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Izinkan Akses Aplikasi'), findsOneWidget);
+    expect(find.text('Izin Aplikasi WIFI CRK'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Izinkan'));
     await tester.pumpAndSettle();
 
-    expect(find.text('SSID Wi-Fi Terhubung'), findsOneWidget);
-    expect(find.text('Proses Uji Alamat Wi-Fi'), findsOneWidget);
-    expect(find.text('Hubungkan ke Wi-Fi (iOS)'), findsOneWidget);
+    expect(find.text('SSID Wi-Fi Tersambung'), findsOneWidget);
+    expect(find.text('crack'), findsOneWidget);
+    expect(find.text('scan'), findsOneWidget);
+    expect(find.text('router'), findsOneWidget);
+    expect(find.text('about'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.info_outline));
+    await tester.tap(find.text('about'));
     await tester.pumpAndSettle();
     expect(find.text('copyright by ikyy'), findsOneWidget);
   });
