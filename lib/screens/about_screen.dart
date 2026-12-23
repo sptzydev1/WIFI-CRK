@@ -6,45 +6,31 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0F12),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF14181F),
-        foregroundColor: const Color(0xFFF8FAFC),
-        title: const Text('Tentang Aplikasi'),
-      ),
-      body: const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.wifi_find, size: 72, color: Color(0xFF38BDF8)),
-              SizedBox(height: 16),
-              Text(
-                'WIFI CRK',
-                style: TextStyle(
-                  color: Color(0xFFF8FAFC),
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                ),
+      appBar: AppBar(title: const Text('About')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: const [
+          Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'WIFI CRK',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                  ),
+                  SizedBox(height: 8),
+                  Text('copyright by ikyy'),
+                  SizedBox(height: 12),
+                  Text(
+                    'Utilitas iOS untuk membaca SSID aktif (jika diizinkan), menguji konektivitas alamat IP/host via TCP, membuat payload QR Wi-Fi, menyusun daftar kandidat pola lokal, dan meminta koneksi via NEHotspotConfigurationManager.',
+                  ),
+                ],
               ),
-              SizedBox(height: 8),
-              Text(
-                'Khusus iOS • Uji pola passphrase lokal & QR sharing.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFFCBD5E1)),
-              ),
-              SizedBox(height: 20),
-              Text(
-                'copyright by ikyy',
-                style: TextStyle(
-                  color: Color(0xFF94A3B8),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
