@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:wifi_crk/models/wifi_models.dart';
-import 'package:wifi_crk/services/wifi_password_generator.dart';
 
 class WifiDetailScreen extends StatelessWidget {
   final WifiConnectionResult result;
@@ -14,33 +13,34 @@ class WifiDetailScreen extends StatelessWidget {
     return 'WIFI:T:$type;S:${result.network.ssid};P:${result.password};;';
   }
 
-  String get _formattedSummary {
-    final pwd = result.password.isEmpty
-        ? (result.candidatePasswords.isNotEmpty
-            ? result.candidatePasswords.first
-            : '12345678')
-        : result.password;
-    return WifiPasswordGenerator.formatEntry(result.network.ssid, pwd);
-  }
-
-  Future<void> _copyPayload(BuildContext context) async {
-    await Clipboard.setData(ClipboardData(text: '$_formattedSummary\nQR: $_qrPayload'));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Detail & payload QR disalin.')),
+  Future<void> _showNativeAlert(BuildContext context, String message) async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('WIFI CRK'),
+        content: Text(message),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
     );
   }
 
+  Future<void> _copyPayload(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: _qrPayload));
+    if (!context.mounted) return;
+    await _showNativeAlert(context, 'Payload QR disalin ke clipboard.');
+  }
+
   Future<void> _sharePayload() async {
-    await Share.share('$_formattedSummary\n$_qrPayload');
+    await Share.share(_qrPayload);
   }
 
   @override
   Widget build(BuildContext context) {
-    final candidates = result.candidatePasswords.isNotEmpty
-        ? result.candidatePasswords
-        : WifiPasswordGenerator.generateCandidates(result.network.ssid);
-
     return Scaffold(
       appBar: AppBar(title: Text(result.network.ssid)),
       body: ListView(
@@ -52,17 +52,24 @@ class WifiDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Text('SSID: ${result.network.ssid}'),
+                  const SizedBox(height: 4),
                   Text('Status: ${result.status}'),
                   if (result.probeDetail.isNotEmpty) ...[
                     const SizedBox(height: 4),
-                    Text('Uji Alamat: ${result.probeDetail}'),
+                    Text('Uji TCP: ${result.probeDetail}'),
                   ],
-                  const SizedBox(height: 12),
-                  SelectableText(_formattedSummary),
                   const SizedBox(height: 8),
+                  Text(
+                    result.password.isEmpty
+                        ? 'Password sistem iOS: tidak tersedia'
+                        : 'Password (dari QR): ${result.password}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(height: 12),
                   SelectableText(
                     'QR Payload: $_qrPayload',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                    style: const TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: 14),
                   Row(
@@ -84,31 +91,6 @@ class WifiDetailScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Kandidat Pola Lokal (SSID / Angka)',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 8),
-                  ...candidates.take(12).map(
-                        (pwd) => Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2),
-                          child: Text(
-                            'SSID : ${result.network.ssid} | PASSWD : $pwd',
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ),
-                      ),
                 ],
               ),
             ),
