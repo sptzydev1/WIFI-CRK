@@ -1,5 +1,5 @@
 name: wifi_crk
-description: Android Wi-Fi utility, QR Wi-Fi parser, candidate generator, and router viewer.
+description: Android Wi-Fi utility, real-time AP scanner, saved profiles, QR Wi-Fi generator, and router viewer.
 publish_to: "none"
 version: 1.0.0+1
 
@@ -10,9 +10,14 @@ dependencies:
   flutter:
     sdk: flutter
   network_info_plus: ^6.0.0
+  connectivity_plus: ^6.0.5
   permission_handler: ^11.3.1
   mobile_scanner: ^6.0.0
   webview_flutter: ^4.9.0
+  flutter_local_notifications: ^18.0.1
+  wifi_scan: ^0.4.1+2
+  qr_flutter: ^4.1.0
+  shared_preferences: ^2.3.3
 
 dev_dependencies:
   flutter_test:
