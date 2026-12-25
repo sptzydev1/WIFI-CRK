@@ -5,13 +5,14 @@ plugins {
 }
 
 android {
-    namespace = "com.example.wifi_crk"
+    namespace = "com.ikyyproject.wifi_crk"
     compileSdk = 35
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
@@ -19,11 +20,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.wifi_crk"
+        applicationId = "com.ikyyproject.wifi_crk"
         minSdk = flutter.minSdkVersion
         targetSdk = 35
-        versionCode = flutter.versionCode
-        versionName = flutter.versionName
+        versionCode = 1
+        versionName = "1.0.0"
     }
 
     buildTypes {
@@ -31,6 +32,10 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.2")
 }
 
 flutter {
